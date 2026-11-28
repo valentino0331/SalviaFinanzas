@@ -5,7 +5,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "habits:demo": "node scripts/habits_dev_server.js --demo",
+    "habits:dev": "node scripts/habits_dev_server.js"
   },
   "dependencies": {
     "cors": "^2.8.5",
