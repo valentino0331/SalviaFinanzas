@@ -158,15 +158,14 @@ class _HabitAdvisorSheetState extends State<HabitAdvisorSheet> {
               const Padding(
                 padding: EdgeInsets.only(bottom: 12),
                 child: Text(
-                  'El chat se borra al cerrarlo. Si hay IA disponible, tus '
-                  'mensajes se envían a OpenRouter. Evita datos personales. '
-                  'El asesor no consulta tu cuenta ni modifica hábitos o puntos.',
+                  'La conversación se borra al cerrar el chat. Cuando se usa IA, '
+                  'los mensajes se envían a OpenRouter. No incluyas datos personales.',
                   style: TextStyle(fontSize: 12, color: Color(0xFF526E5D)),
                 ),
               ),
               if (_messages.isEmpty && !busy) ...[
                 const Text(
-                  '¿Qué te gustaría mejorar de tu rutina?',
+                  '¿En qué puedo ayudarte con tus hábitos?',
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 12),
