@@ -14,6 +14,7 @@ import 'widgets/habits_top_bar.dart';
 import 'widgets/hero_habits_card.dart';
 import 'widgets/habit_card.dart';
 import 'widgets/recommendation_card.dart';
+import 'widgets/habit_advisor_sheet.dart';
 
 class HabitsScreen extends ConsumerStatefulWidget {
   const HabitsScreen({super.key});
@@ -92,6 +93,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen>
 
     return Scaffold(
       backgroundColor: const Color(0xFFF3F6F3),
+      floatingActionButton: const HabitAdvisorFloatingButton(),
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       body: SafeArea(
         child: habitsState.when(
           loading: () => const Center(
@@ -139,10 +142,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen>
               color: RusticTheme.primaryGreen,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 20.0,
-                  vertical: 12.0,
-                ),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
                 children: [
                   // Top Bar
                   HabitsTopBar(initials: initials),
@@ -330,7 +330,6 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen>
                         );
                       },
                     ),
-                  const SizedBox(height: 30),
                 ],
               ),
             );

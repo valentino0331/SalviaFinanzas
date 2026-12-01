@@ -6,6 +6,7 @@ const { Pool } = require('pg');
 const { generateOpenRouterAdvice } = require('./services/openrouter_service');
 const { retrieveRelevantKnowledge } = require('./rag/retriever');
 const { FINANCIAL_KNOWLEDGE_BASE } = require('./rag/knowledge_base');
+const { validateHabitAdvisorInput, generateHabitAdvice } = require('./services/habits_advisor_service');
 
 const app = express();
 app.use(cors());
@@ -400,6 +401,25 @@ app.post('/api/savings-missions/:id/save', async (req, res) => {
 });
 
 // === ENDPOINTS DE HÁBITOS ===
+// El chat solo procesa texto: no obtiene identidad, perfil ni registros de BD.
+let activeHabitAdvisorRequests = 0;
+app.post('/api/habits/advisor', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const input = validateHabitAdvisorInput(req.body);
+  if (input.error) return res.status(400).json({ error: input.error });
+  if (activeHabitAdvisorRequests >= 4) {
+    return res.status(503).json({ error: 'El asesor está ocupado. Reintenta en un momento.' });
+  }
+  activeHabitAdvisorRequests += 1;
+  try {
+    return res.json(await generateHabitAdvice(input));
+  } catch (_) {
+    return res.status(503).json({ error: 'No se pudo consultar al asesor.' });
+  } finally {
+    activeHabitAdvisorRequests -= 1;
+  }
+});
+
 const cleanHabitTitle = title => title.trim().replace(/\s+/g, ' ');
 const normalizeHabitTitle = title => cleanHabitTitle(title).toLowerCase();
 const habitInputError = (title, description) => {
