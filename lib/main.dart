@@ -4,6 +4,7 @@ import 'core/theme.dart';
 import 'core/providers.dart';
 import 'features/auth/presentation/auth_gate.dart';
 import 'features/home/presentation/home_shell.dart';
+import 'features/admin/presentation/admin_dashboard_screen.dart';
 import 'features/auth/presentation/splash_screen.dart';
 
 void main() {
@@ -50,7 +51,9 @@ class _MyAppState extends ConsumerState<MyApp> {
                   ),
                 )
               : authState.user != null
-                  ? const HomeShell()
+                  ? (authState.user?['role'] == 'admin'
+                      ? const AdminDashboardScreen()
+                      : const HomeShell())
                   : const AuthGate(),
     );
   }

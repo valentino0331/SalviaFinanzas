@@ -13,6 +13,10 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
     final user = authState.user;
+    final userName = (user?['name'] ?? 'Usuario').toString();
+    final initials = userName.isNotEmpty
+        ? userName.trim().split(' ').map((e) => e.isNotEmpty ? e[0] : '').take(2).join().toUpperCase()
+        : 'US';
     final currencyFormat = NumberFormat.currency(locale: 'es_PE', symbol: 'S/ ', decimalDigits: 2);
 
     return Scaffold(
@@ -23,28 +27,68 @@ class SettingsScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Top Bar
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              // Top Bar estilo Ahorros
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    "SALVIA",
-                    style: GoogleFonts.outfit(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.8,
-                      color: const Color(0xFF526E5D),
-                    ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "SALVIA",
+                        style: GoogleFonts.outfit(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.8,
+                          color: const Color(0xFF526E5D),
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        "Ajustes",
+                        style: GoogleFonts.outfit(
+                          fontSize: 24,
+                          fontWeight: FontWeight.w800,
+                          color: const Color(0xFF132A1D),
+                          letterSpacing: -0.3,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    "Ajustes",
-                    style: GoogleFonts.outfit(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      color: const Color(0xFF132A1D),
-                      letterSpacing: -0.3,
-                    ),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF355240),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          initials,
+                          style: GoogleFonts.outfit(
+                            color: const Color(0xFFC3E7C9),
+                            fontWeight: FontWeight.bold,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: -2,
+                        right: -2,
+                        child: Container(
+                          width: 12,
+                          height: 12,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF00E676),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFFF3F6F3), width: 2),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -53,7 +97,7 @@ class SettingsScreen extends ConsumerWidget {
                 "Personaliza y gestiona las preferencias de tu diario financiero.",
                 style: GoogleFonts.outfit(
                   fontSize: 13,
-                  color: const Color(0xFF7A8B7E),
+                  color: const Color(0xFF758A7A),
                 ),
               ),
               const SizedBox(height: 20),
@@ -61,29 +105,43 @@ class SettingsScreen extends ConsumerWidget {
               // Sección 1: Perfil de Diario
               _sectionHeader("Mi Diario Financiero"),
               const SizedBox(height: 10),
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: const BorderSide(color: Color(0xFFE4E2DC)),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: const Color(0xFFE7ECE7)),
+                  boxShadow: [
+                    BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4)),
+                  ],
                 ),
                 child: Column(
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.person_outline, color: RusticTheme.primaryGreen),
-                      title: Text("Nombre del Diario", style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.bold)),
-                      subtitle: Text(user?['name'] ?? 'Usuario', style: GoogleFonts.outfit(fontSize: 13)),
-                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: const Color(0xFFE4EDE5), borderRadius: BorderRadius.circular(12)),
+                        child: const Icon(Icons.person_outline, color: Color(0xFF285038), size: 20),
+                      ),
+                      title: Text("Nombre del Diario", style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w800, color: const Color(0xFF132A1D))),
+                      subtitle: Text(user?['name'] ?? 'Usuario', style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF758A7A))),
+                      trailing: const Icon(Icons.chevron_right, size: 18, color: Color(0xFF758A7A)),
                       onTap: () => _showEditNameDialog(context, ref, user?['name'] ?? ''),
                     ),
-                    const Divider(height: 1, color: Color(0xFFE4E2DC)),
+                    const Divider(height: 1, color: Color(0xFFE7ECE7)),
                     ListTile(
-                      leading: const Icon(Icons.payments_outlined, color: RusticTheme.primaryGreen),
-                      title: Text("Ingresos Mensuales", style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.bold)),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+                      leading: Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(color: const Color(0xFFE4EDE5), borderRadius: BorderRadius.circular(12)),
+                        child: const Icon(Icons.payments_outlined, color: Color(0xFF285038), size: 20),
+                      ),
+                      title: Text("Ingresos Mensuales", style: GoogleFonts.outfit(fontSize: 14, fontWeight: FontWeight.w800, color: const Color(0xFF132A1D))),
                       subtitle: Text(
                         currencyFormat.format(double.tryParse((user?['monthly_income'] ?? 2000.00).toString()) ?? 2000.00),
-                        style: GoogleFonts.outfit(fontSize: 13),
+                        style: GoogleFonts.outfit(fontSize: 13, color: const Color(0xFF758A7A)),
                       ),
-                      trailing: const Icon(Icons.chevron_right, size: 18),
+                      trailing: const Icon(Icons.chevron_right, size: 18, color: Color(0xFF758A7A)),
                       onTap: () => _showEditIncomeDialog(context, ref, double.tryParse((user?['monthly_income'] ?? 2000.00).toString()) ?? 2000.00),
                     ),
                   ],
@@ -94,13 +152,17 @@ class SettingsScreen extends ConsumerWidget {
               // Sección 2: Ayuda & Sistema
               _sectionHeader("Guía del Jardín"),
               const SizedBox(height: 10),
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: const BorderSide(color: Color(0xFFE4E2DC)),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: const Color(0xFFE7ECE7)),
+                  boxShadow: [
+                    BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4)),
+                  ],
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: const EdgeInsets.all(18.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -118,24 +180,33 @@ class SettingsScreen extends ConsumerWidget {
               // Sección 3: Acciones Peligrosas
               _sectionHeader("Restablecer & Privacidad"),
               const SizedBox(height: 10),
-              Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                  side: const BorderSide(color: Color(0xFFE4E2DC)),
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: const Color(0xFFE7ECE7)),
+                  boxShadow: [
+                    BoxShadow(color: Colors.black.withValues(alpha: 0.02), blurRadius: 10, offset: const Offset(0, 4)),
+                  ],
                 ),
                 child: ListTile(
-                  leading: const Icon(Icons.delete_forever_outlined, color: RusticTheme.alertRed),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                  leading: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: const Color(0xFFFCECEC), borderRadius: BorderRadius.circular(12)),
+                    child: const Icon(Icons.delete_forever_outlined, color: RusticTheme.alertRed, size: 20),
+                  ),
                   title: Text(
                     "Reiniciar Diario (Cerrar Sesión)",
                     style: GoogleFonts.outfit(
                       fontSize: 14,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w800,
                       color: RusticTheme.alertRed,
                     ),
                   ),
                   subtitle: Text(
                     "Borra toda la base de datos de gastos, ahorros y hábitos de este dispositivo.",
-                    style: GoogleFonts.outfit(fontSize: 12, color: RusticTheme.lightText),
+                    style: GoogleFonts.outfit(fontSize: 12, color: const Color(0xFF758A7A)),
                   ),
                   onTap: () => _showResetDialog(context, ref),
                 ),

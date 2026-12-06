@@ -18,7 +18,9 @@ CREATE TABLE IF NOT EXISTS users (
     streak INT DEFAULT 0,
     monthly_income DECIMAL(12, 2) DEFAULT 1500.00,
     account_id VARCHAR(255) REFERENCES accounts(id) ON DELETE SET NULL,
-    role VARCHAR(50) DEFAULT 'owner', -- 'owner', 'member', 'contributor'
+    role VARCHAR(50) DEFAULT 'owner', -- 'owner', 'member', 'contributor', 'admin'
+    last_active_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    total_session_seconds INT DEFAULT 0,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 

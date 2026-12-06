@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../../core/api_service.dart';
 import '../../../core/providers.dart';
 import '../../dashboard/presentation/dashboard_screen.dart';
 import '../../savings/presentation/savings_screen.dart';
@@ -17,6 +19,22 @@ class HomeShell extends ConsumerStatefulWidget {
 
 class _HomeShellState extends ConsumerState<HomeShell> {
   int _currentIndex = 0;
+  Timer? _heartbeatTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    ApiService.sendHeartbeat(0);
+    _heartbeatTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      ApiService.sendHeartbeat(30);
+    });
+  }
+
+  @override
+  void dispose() {
+    _heartbeatTimer?.cancel();
+    super.dispose();
+  }
 
   final List<Widget> _screens = [
     const DashboardScreen(),

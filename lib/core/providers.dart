@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'api_service.dart';
+import '../features/advisor/domain/financial_health_engine.dart';
+import '../features/expenses/application/gestor_gastos.dart';
 
 // === AUTH PROVIDER ===
 class AuthState {
@@ -56,6 +58,22 @@ class AuthNotifier extends StateNotifier<AuthState> {
       state = AuthState(user: user);
     } catch (e) {
       state = AuthState(error: e.toString());
+    }
+  }
+
+  Future<void> loginAsAdmin({
+    required String identifier,
+    required String accessCode,
+  }) async {
+    state = state.copyWith(isLoading: true);
+    try {
+      final adminUser = await ApiService.loginAdmin(
+        identifier: identifier,
+        accessCode: accessCode,
+      );
+      state = AuthState(user: adminUser);
+    } catch (e) {
+      state = AuthState(error: e.toString().replaceAll('Exception: ', ''));
     }
   }
 
@@ -292,21 +310,44 @@ final leaderboardProvider = StateNotifierProvider<LeaderboardNotifier, AsyncValu
 
 // === ADVISOR PROVIDER ===
 class AdvisorNotifier extends StateNotifier<AsyncValue<Map<String, dynamic>>> {
-  AdvisorNotifier() : super(const AsyncValue.loading()) {
+  AdvisorNotifier(this._ref) : super(const AsyncValue.loading()) {
     loadReport();
   }
 
+  final Ref _ref;
+
   Future<void> loadReport() async {
     try {
-      final report = await ApiService.getFinancialAdvisorReport();
-      state = AsyncValue.data(report);
+      final expenses = _ref.read(gestorGastosProvider).valueOrNull ?? const [];
+      final income = _ref.read(monthlyIncomeProvider);
+      final missions = _ref.read(savingsProvider).valueOrNull ?? const <dynamic>[];
+
+      final report = FinancialHealthEngine.calculate(
+        monthlyIncome: income,
+        expenses: expenses.map((e) => e.toMap()).toList(),
+        savingsMissions: missions,
+      );
+
+      final map = report.toMap();
+      map['status'] = report.status.label;
+      map['total_spent_30_days'] = report.totalSpent;
+
+      if (!mounted) return;
+      state = AsyncValue.data(map);
     } catch (e, stack) {
+      if (!mounted) return;
       state = AsyncValue.error(e, stack);
     }
   }
 }
 
-final advisorProvider = StateNotifierProvider<AdvisorNotifier, AsyncValue<Map<String, dynamic>>>((ref) => AdvisorNotifier());
+final advisorProvider = StateNotifierProvider<AdvisorNotifier, AsyncValue<Map<String, dynamic>>>((ref) {
+  final notifier = AdvisorNotifier(ref);
+  ref.listen(gestorGastosProvider, (_, __) => notifier.loadReport());
+  ref.listen(monthlyIncomeProvider, (_, __) => notifier.loadReport());
+  ref.listen(savingsProvider, (_, __) => notifier.loadReport());
+  return notifier;
+});
 
 final unlockedPlantsProvider = StateNotifierProvider<UnlockedPlantsNotifier, List<String>>((ref) => UnlockedPlantsNotifier());
 

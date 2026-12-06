@@ -2,20 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class RusticTheme {
-  // Paleta de Colores Salvia Moderno
-  static const Color background = Color(0xFFF2F5F2);     // Fondo suave orgánico y fresco
+  // Paleta de Colores Salvia (Unificada al estilo Ahorros)
+  static const Color background = Color(0xFFF3F6F3);     // Fondo suave orgánico y fresco
   static const Color cardBg = Color(0xFFFFFFFF);         // Blanco puro para tarjetas
-  static const Color primaryGreen = Color(0xFF1E3A2B);    // Verde esmeralda oscuro / bosque
-  static const Color accentGreen = Color(0xFF00C853);     // Verde brillante de acento / online
-  static const Color secondaryGreen = Color(0xFF386641);  // Verde medio elegante
+  static const Color primaryGreen = Color(0xFF132A1D);    // Verde esmeralda oscuro / bosque
+  static const Color accentGreen = Color(0xFF00E676);     // Verde brillante de acento / online
+  static const Color secondaryGreen = Color(0xFF285038);  // Verde medio elegante
   static const Color mintGreen = Color(0xFFA7C957);       // Menta suave
-  static const Color softPillBg = Color(0xFFE3EBE4);      // Fondo suave para cápsulas e iconos
-  static const Color darkCardBg = Color(0xFF1B3828);      // Fondo para Hero Cards oscuras
+  static const Color softPillBg = Color(0xFFE4EDE5);      // Fondo suave para cápsulas e iconos
+  static const Color darkCardBg = Color(0xFF1D3828);      // Fondo para Hero Cards oscuras
   static const Color terracotta = Color(0xFFD97757);      // Acento cálido
-  static const Color darkText = Color(0xFF1A261D);        // Texto casi negro estilizado
-  static const Color lightText = Color(0xFF6B7A6F);       // Gris salvia para subtítulos
+  static const Color darkText = Color(0xFF132A1D);        // Texto oscuro estilo Ahorros
+  static const Color lightText = Color(0xFF758A7A);       // Gris salvia para subtítulos
   static const Color alertRed = Color(0xFFD94841);        // Rojo de advertencia moderno
-  static const Color borderLight = Color(0xFFE5EAE5);     // Bordes sutiles
+  static const Color borderLight = Color(0xFFE7ECE7);     // Bordes sutiles estilo Ahorros
 
   static TextStyle get handwrittenStyle {
     return GoogleFonts.caveat(
@@ -71,26 +71,26 @@ class RusticTheme {
         color: cardBg,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: Color(0xFFE4E2DC), width: 1),
+          borderRadius: BorderRadius.circular(24),
+          side: const BorderSide(color: borderLight, width: 1),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: cardBg,
+        fillColor: const Color(0xFFF3F6F3),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFD4D2CC)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: borderLight),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE4E2DC)),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: borderLight),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: primaryGreen, width: 1.5),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: secondaryGreen, width: 1.5),
         ),
-        hintStyle: GoogleFonts.outfit(color: lightText.withOpacity(0.7)),
+        hintStyle: GoogleFonts.outfit(color: lightText.withOpacity(0.75)),
       ),
       buttonTheme: const ButtonThemeData(
         buttonColor: primaryGreen,

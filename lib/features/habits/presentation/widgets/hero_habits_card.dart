@@ -20,7 +20,7 @@ class HeroHabitsCard extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF2E513C), Color(0xFF1B3828), Color(0xFF132A1C)],
+          colors: [Color(0xFF1D3828), Color(0xFF284835), Color(0xFF335841)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),

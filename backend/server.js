@@ -6,6 +6,7 @@ const { Pool } = require('pg');
 const { generateOpenRouterAdvice } = require('./services/openrouter_service');
 const { retrieveRelevantKnowledge } = require('./rag/retriever');
 const { FINANCIAL_KNOWLEDGE_BASE } = require('./rag/knowledge_base');
+const { validateHabitAdvisorInput, generateHabitAdvice } = require('./services/habits_advisor_service');
 
 const app = express();
 app.use(cors());
@@ -54,6 +55,8 @@ if (process.env.DATABASE_URL) {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS monthly_income DECIMAL(12, 2) DEFAULT 1500.00;
       ALTER TABLE users ADD COLUMN IF NOT EXISTS account_id VARCHAR(255);
       ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(50) DEFAULT 'owner';
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS last_active_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS total_session_seconds INT DEFAULT 0;
       ALTER TABLE savings_missions ADD COLUMN IF NOT EXISTS is_shared BOOLEAN DEFAULT FALSE;
       ALTER TABLE savings_missions ADD COLUMN IF NOT EXISTS category VARCHAR(100) DEFAULT 'General';
     `)
@@ -400,6 +403,25 @@ app.post('/api/savings-missions/:id/save', async (req, res) => {
 });
 
 // === ENDPOINTS DE HÁBITOS ===
+// El chat solo procesa texto: no obtiene identidad, perfil ni registros de BD.
+let activeHabitAdvisorRequests = 0;
+app.post('/api/habits/advisor', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const input = validateHabitAdvisorInput(req.body);
+  if (input.error) return res.status(400).json({ error: input.error });
+  if (activeHabitAdvisorRequests >= 4) {
+    return res.status(503).json({ error: 'El asesor está ocupado. Reintenta en un momento.' });
+  }
+  activeHabitAdvisorRequests += 1;
+  try {
+    return res.json(await generateHabitAdvice(input));
+  } catch (_) {
+    return res.status(503).json({ error: 'No se pudo consultar al asesor.' });
+  } finally {
+    activeHabitAdvisorRequests -= 1;
+  }
+});
+
 const cleanHabitTitle = title => title.trim().replace(/\s+/g, ' ');
 const normalizeHabitTitle = title => cleanHabitTitle(title).toLowerCase();
 const habitInputError = (title, description) => {
@@ -940,6 +962,177 @@ app.get('/api/accounts/:id/members', async (req, res) => {
     res.json({ account_id: id, members: result.rows });
   } catch (e) {
     res.status(500).json({ error: e.message });
+  }
+});
+
+// === ADMINISTRACIÓN Y TELEMETRÍA DE USUARIOS ACTIVOS ===
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@salvia.pe').toLowerCase();
+const ADMIN_ACCESS_CODE = process.env.ADMIN_ACCESS_CODE || '999999';
+const ADMIN_USER_ID = 'admin_salvia_001';
+const ADMIN_TOKEN = 'salvia_admin_session_v1';
+
+app.post('/api/admin/login', async (req, res) => {
+  const { identifier, access_code } = req.body || {};
+  const cleanId = String(identifier || '').trim().toLowerCase();
+  const cleanCode = String(access_code || '').trim();
+
+  if (cleanId !== ADMIN_EMAIL || cleanCode !== ADMIN_ACCESS_CODE) {
+    return res.status(401).json({ error: 'Credenciales de administrador inválidas' });
+  }
+
+  try {
+    if (useMockDb || !pool) {
+      let admin = mockDb.users.find(u => u.id === ADMIN_USER_ID);
+      if (!admin) {
+        admin = {
+          id: ADMIN_USER_ID,
+          email: ADMIN_EMAIL,
+          name: 'Administrador Salvia',
+          avatar_url: 'https://api.dicebear.com/7.x/bottts/png?seed=SalviaAdmin',
+          points: 0,
+          streak: 0,
+          monthly_income: 0,
+          role: 'admin',
+          last_active_at: new Date().toISOString(),
+          total_session_seconds: 0,
+          created_at: new Date(),
+        };
+        mockDb.users.push(admin);
+      }
+      return res.json({ user: admin, token: ADMIN_TOKEN });
+    }
+
+    const upsertRes = await pool.query(
+      `INSERT INTO users (id, email, name, avatar_url, monthly_income, role, last_active_at)
+       VALUES ($1, $2, $3, $4, 0, 'admin', CURRENT_TIMESTAMP)
+       ON CONFLICT (id) DO UPDATE SET
+         role = 'admin',
+         last_active_at = CURRENT_TIMESTAMP
+       RETURNING *`,
+      [ADMIN_USER_ID, ADMIN_EMAIL, 'Administrador Salvia', 'https://api.dicebear.com/7.x/bottts/png?seed=SalviaAdmin']
+    );
+    return res.json({ user: upsertRes.rows[0], token: ADMIN_TOKEN });
+  } catch (err) {
+    console.error('Error en login admin:', err.message);
+    return res.status(500).json({ error: 'Error autenticando administrador' });
+  }
+});
+
+app.post('/api/users/heartbeat', async (req, res) => {
+  try {
+    const userId = await getUserId(req);
+    const rawSec = Number(req.body?.elapsed_seconds ?? 30);
+    const elapsedSeconds = Number.isFinite(rawSec) ? Math.min(120, Math.max(0, Math.round(rawSec))) : 30;
+
+    if (useMockDb || !pool) {
+      const user = mockDb.users.find(u => u.id === userId);
+      if (user) {
+        user.last_active_at = new Date().toISOString();
+        user.total_session_seconds = (user.total_session_seconds || 0) + elapsedSeconds;
+      }
+      return res.json({ ok: true, total_session_seconds: user?.total_session_seconds || elapsedSeconds });
+    }
+
+    const upd = await pool.query(
+      `UPDATE users
+       SET last_active_at = CURRENT_TIMESTAMP,
+           total_session_seconds = COALESCE(total_session_seconds, 0) + $1
+       WHERE id = $2
+       RETURNING total_session_seconds`,
+      [elapsedSeconds, userId]
+    );
+    return res.json({ ok: true, total_session_seconds: upd.rows[0]?.total_session_seconds ?? elapsedSeconds });
+  } catch (err) {
+    return res.status(500).json({ error: 'Error registrando actividad' });
+  }
+});
+
+app.get('/api/admin/users', async (req, res) => {
+  const token = req.headers['x-admin-token'];
+  const userId = req.headers['x-user-id'];
+  if (token !== ADMIN_TOKEN && userId !== ADMIN_USER_ID) {
+    return res.status(403).json({ error: 'Acceso restringido al administrador' });
+  }
+
+  const ACTIVE_WINDOW_MS = 5 * 60 * 1000;
+  const now = Date.now();
+
+  try {
+    if (useMockDb || !pool) {
+      const users = mockDb.users
+        .filter(u => u.role !== 'admin')
+        .map(u => {
+          const lastMs = u.last_active_at ? new Date(u.last_active_at).getTime() : 0;
+          return {
+            id: u.id,
+            name: u.name,
+            email: u.email,
+            role: u.role || 'owner',
+            points: u.points || 0,
+            streak: u.streak || 0,
+            monthly_income: Number(u.monthly_income || 0),
+            last_active_at: u.last_active_at || u.created_at,
+            total_session_seconds: Number(u.total_session_seconds || 0),
+            is_active_now: lastMs > 0 && (now - lastMs) <= ACTIVE_WINDOW_MS,
+            expenses_count: mockDb.expenses.filter(e => e.user_id === u.id).length,
+            missions_count: mockDb.savings_missions.filter(m => m.user_id === u.id).length,
+            habits_count: mockDb.habits.filter(h => h.user_id === u.id).length,
+          };
+        });
+      return res.json({
+        summary: {
+          total_users: users.length,
+          active_now_count: users.filter(u => u.is_active_now).length,
+          total_session_seconds: users.reduce((s, u) => s + u.total_session_seconds, 0),
+          total_expenses_count: users.reduce((s, u) => s + u.expenses_count, 0),
+          total_missions_count: users.reduce((s, u) => s + u.missions_count, 0),
+        },
+        users,
+      });
+    }
+
+    const usersRes = await pool.query(`
+      SELECT
+        u.id,
+        u.name,
+        u.email,
+        u.role,
+        u.points,
+        u.streak,
+        u.monthly_income,
+        COALESCE(u.last_active_at, u.created_at) AS last_active_at,
+        COALESCE(u.total_session_seconds, 0) AS total_session_seconds,
+        (SELECT COUNT(*)::int FROM expenses e WHERE e.user_id = u.id) AS expenses_count,
+        (SELECT COUNT(*)::int FROM savings_missions m WHERE m.user_id = u.id) AS missions_count,
+        (SELECT COUNT(*)::int FROM habits h WHERE h.user_id = u.id) AS habits_count
+      FROM users u
+      WHERE COALESCE(u.role, 'owner') <> 'admin'
+      ORDER BY COALESCE(u.last_active_at, u.created_at) DESC
+    `);
+
+    const users = usersRes.rows.map(u => {
+      const lastMs = u.last_active_at ? new Date(u.last_active_at).getTime() : 0;
+      return {
+        ...u,
+        monthly_income: Number(u.monthly_income || 0),
+        total_session_seconds: Number(u.total_session_seconds || 0),
+        is_active_now: lastMs > 0 && (now - lastMs) <= ACTIVE_WINDOW_MS,
+      };
+    });
+
+    return res.json({
+      summary: {
+        total_users: users.length,
+        active_now_count: users.filter(u => u.is_active_now).length,
+        total_session_seconds: users.reduce((s, u) => s + u.total_session_seconds, 0),
+        total_expenses_count: users.reduce((s, u) => s + u.expenses_count, 0),
+        total_missions_count: users.reduce((s, u) => s + u.missions_count, 0),
+      },
+      users,
+    });
+  } catch (err) {
+    console.error('Error consultando panel admin:', err.message);
+    return res.status(500).json({ error: 'Error cargando datos del panel administrador' });
   }
 });
 
