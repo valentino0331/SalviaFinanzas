@@ -178,10 +178,7 @@ class ApiService {
       'monthly_income': monthlyIncome ?? 1500.00,
     };
 
-    final isLocalUser = id.startsWith('offline_user_');
-
-    if (_isOfflineMode || isLocalUser) {
-      _isOfflineMode = true;
+    if (_isOfflineMode) {
       _token = id;
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('auth_token', id);
@@ -199,13 +196,16 @@ class ApiService {
         Uri.parse('$baseUrl/auth/google'),
         headers: _headers,
         body: jsonEncode(data),
-      ).timeout(const Duration(seconds: 4));
+      ).timeout(const Duration(seconds: 8));
 
       if (res.statusCode == 200) {
-        final body = jsonDecode(res.body);
+        final body = jsonDecode(res.body) as Map<String, dynamic>;
         _token = id;
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('auth_token', id);
+        await prefs.setString('user_id', id);
+        _localDb['user'] = body;
+        await _saveLocalDb();
         return body;
       }
     } catch (e) {

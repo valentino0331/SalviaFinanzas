@@ -53,8 +53,8 @@ class _AuthGateState extends ConsumerState<AuthGate> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('onboarding_completed', true);
     
-    final cleanId = "offline_user_${name.toLowerCase().replaceAll(' ', '_')}";
-    final email = "${name.toLowerCase().replaceAll(' ', '')}@salvia.local";
+    final cleanId = "user_${name.toLowerCase().replaceAll(RegExp(r'\s+'), '_')}";
+    final email = "${name.toLowerCase().replaceAll(RegExp(r'\s+'), '')}@salvia.local";
 
     await ref.read(authProvider.notifier).login(
       cleanId,
