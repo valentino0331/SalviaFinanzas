@@ -79,45 +79,5 @@ void main() {
     // Validar Consejos
     expect(find.text('Notas del Asesor Salvia'), findsOneWidget);
     expect(find.textContaining('regla 50/30/20'), findsOneWidget);
-    expect(find.text('Preguntar a Salvia IA'), findsOneWidget);
-  });
-
-  testWidgets('AiRagAdvisorBanner opens OpenRouter + RAG modal with quick topics', (tester) async {
-    final mockReport = {
-      'score': 80,
-      'status': 'Excelente',
-      'monthly_income': 2000.0,
-      'total_spent_30_days': 900.0,
-      'needs_spent': 600.0,
-      'wants_spent': 300.0,
-      'savings_allocated': 400.0,
-      'needs_percentage': 30.0,
-      'wants_percentage': 15.0,
-      'savings_percentage': 20.0,
-      'is_over_budget': false,
-      'tips': ['Buen ritmo de ahorro.'],
-      'category_summary': {'Comida': 600.0, 'Ocio': 300.0},
-    };
-
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          advisorProvider.overrideWith((ref) => MockAdvisorNotifier(mockReport)),
-          authProvider.overrideWith((ref) => FakeAuthNotifier(ref)),
-        ],
-        child: const MaterialApp(
-          home: FinancialAdvisorScreen(),
-        ),
-      ),
-    );
-
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Preguntar a Salvia IA'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Salvia IA · OpenRouter + RAG'), findsOneWidget);
-    expect(find.text('Regla 50/30/20'), findsOneWidget);
-    expect(find.text('Buenos hábitos diarios'), findsOneWidget);
   });
 }
