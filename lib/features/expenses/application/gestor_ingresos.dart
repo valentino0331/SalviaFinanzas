@@ -2,19 +2,22 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/expense_validators.dart';
+import 'cuenta_actual.dart';
 
 /// Ingreso mensual que se muestra en Inicio. Se guarda en el dispositivo.
 final monthlyIncomeProvider = StateNotifierProvider<GestorIngresos, double>(
-  (ref) => GestorIngresos(),
+  (ref) => GestorIngresos(cuenta: ref.watch(cuentaActualProvider)),
 );
 
 class GestorIngresos extends StateNotifier<double> {
-  GestorIngresos() : super(defaultIncome) {
+  GestorIngresos({String cuenta = 'local'})
+      : _storageKey = 'salvia_monthly_income_v1_$cuenta',
+        super(defaultIncome) {
     _cargar();
   }
 
   static const double defaultIncome = 5000.0;
-  static const String _storageKey = 'salvia_monthly_income_v1';
+  final String _storageKey;
 
   Future<void> _cargar() async {
     try {

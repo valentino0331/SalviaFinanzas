@@ -9,6 +9,7 @@ import '../../expenses/application/gestor_rapidos.dart';
 import '../../expenses/domain/expense.dart';
 import '../../expenses/domain/quick_expense.dart';
 import '../../expenses/presentation/expense_form.dart';
+import '../../expenses/presentation/monthly_expenses_sheet.dart';
 import 'quick_expense_bar.dart';
 
 class RecentExpensesSection extends ConsumerStatefulWidget {
@@ -219,6 +220,52 @@ class _ExpenseTile extends ConsumerWidget {
     );
   }
 
+  Future<void> _opcionesPlan(BuildContext context, WidgetRef ref) {
+    return showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(expense.detail,
+                  style: GoogleFonts.outfit(fontSize: 18, fontWeight: FontWeight.w800)),
+              Text('Gasto mensual · S/ ${formatMoney(expense.amount)}',
+                  style: GoogleFonts.outfit(fontSize: 12.5, color: AppColors.textMuted)),
+              const SizedBox(height: 14),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.edit_rounded, color: AppColors.brandGreen),
+                title: Text('Editar gasto', style: GoogleFonts.outfit(fontWeight: FontWeight.w700)),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  showExpenseForm(context, expense: expense);
+                },
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.cancel_outlined, color: AppColors.danger),
+                title: Text('Cancelar plan',
+                    style: GoogleFonts.outfit(
+                        fontWeight: FontWeight.w700, color: AppColors.danger)),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  showCancelarPlan(context, ref, expense.subscriptionId!, expense.detail);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final category = expense.category;
@@ -242,7 +289,9 @@ class _ExpenseTile extends ConsumerWidget {
         onDismissed: (_) => _eliminar(context, ref),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () => showExpenseForm(context, expense: expense),
+          onTap: () => expense.subscriptionId == null
+              ? showExpenseForm(context, expense: expense)
+              : _opcionesPlan(context, ref),
           onLongPress: () => _agregarARapidos(context, ref),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

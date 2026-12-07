@@ -8,6 +8,7 @@ class Expense {
     required this.category,
     required this.detail,
     required this.date,
+    this.subscriptionId,
   });
 
   final int id;
@@ -15,6 +16,7 @@ class Expense {
   final ExpenseCategory category;
   final String detail;
   final DateTime date;
+  final String? subscriptionId;
 
   Map<String, dynamic> toMap() => {
         'id': id,
@@ -23,6 +25,7 @@ class Expense {
         'subcategory': '',
         'description': detail,
         'date': date.toIso8601String(),
+        if (subscriptionId != null) 'subscription_id': subscriptionId,
       };
 
   factory Expense.fromMap(Map<String, dynamic> map) => Expense(
@@ -31,5 +34,6 @@ class Expense {
         category: ExpenseCategory.fromLabel(map['category'] as String),
         detail: (map['description'] ?? '') as String,
         date: DateTime.parse(map['date'] as String),
+        subscriptionId: map['subscription_id'] as String?,
       );
 }
