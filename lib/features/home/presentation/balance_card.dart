@@ -90,6 +90,19 @@ class BalanceCard extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+                if (summary.changeVsPrevious != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    '${summary.changeVsPrevious! >= 0 ? '↑' : '↓'} ${summary.changeVsPrevious!.abs().toStringAsFixed(0)}% ${summary.changeVsPrevious! >= 0 ? 'más' : 'menos'} que el mes anterior',
+                    style: GoogleFonts.outfit(
+                      color: summary.changeVsPrevious! > 0
+                          ? const Color(0xFFFFB4A9)
+                          : const Color(0xFFBFF0B5),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 Material(
                   color: Colors.transparent,

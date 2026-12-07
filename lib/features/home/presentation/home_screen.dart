@@ -4,7 +4,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../core/app_theme.dart';
 import '../../expenses/application/gestor_gastos.dart';
+import '../../expenses/application/gestor_suscripciones.dart';
 import '../../expenses/presentation/expense_form.dart';
+import '../../expenses/presentation/monthly_expenses_sheet.dart';
+import '../../../core/formatters.dart';
 import 'balance_card.dart';
 import 'category_chart_card.dart';
 import 'edit_income_sheet.dart';
@@ -42,7 +45,10 @@ class HomeScreen extends ConsumerWidget {
       body: SafeArea(
         child: RefreshIndicator(
           color: AppColors.brandGreen,
-          onRefresh: () => ref.read(gestorGastosProvider.notifier).cargar(),
+          onRefresh: () async {
+            await ref.read(gestorGastosProvider.notifier).cargar();
+            await ref.read(suscripcionesProvider.notifier).procesarCobros();
+          },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 90),
@@ -55,6 +61,8 @@ class HomeScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 14),
               const HealthCard(),
+              const SizedBox(height: 14),
+              const _MonthlyExpensesCard(),
               const SizedBox(height: 14),
               CategoryChartCard(summary: summary),
               const SizedBox(height: 24),
@@ -115,6 +123,62 @@ class _Header extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _MonthlyExpensesCard extends ConsumerWidget {
+  const _MonthlyExpensesCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cantidad = ref.watch(suscripcionesProvider).length;
+    final total = ref.watch(totalMensualSuscripcionesProvider);
+
+    return Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => showGastosMensuales(context),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: AppColors.ringTrack,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(Icons.autorenew_rounded, color: AppColors.brandGreen),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Gastos mensuales',
+                        style: GoogleFonts.outfit(fontSize: 15, fontWeight: FontWeight.w800)),
+                    Text(
+                      cantidad == 0
+                          ? 'Suscripciones y planes que se cobran cada mes'
+                          : '$cantidad ${cantidad == 1 ? 'plan' : 'planes'} · S/ ${formatMoney(total)} al mes',
+                      style: GoogleFonts.outfit(fontSize: 12, color: AppColors.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

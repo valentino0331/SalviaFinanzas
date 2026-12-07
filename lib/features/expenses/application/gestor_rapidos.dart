@@ -4,18 +4,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../domain/quick_expense.dart';
+import 'cuenta_actual.dart';
 
 final quickExpensesProvider =
     StateNotifierProvider<GestorRapidos, List<QuickExpense>>(
-  (ref) => GestorRapidos(),
+  (ref) => GestorRapidos(cuenta: ref.watch(cuentaActualProvider)),
 );
 
 class GestorRapidos extends StateNotifier<List<QuickExpense>> {
-  GestorRapidos() : super(const <QuickExpense>[]) {
+  GestorRapidos({String cuenta = 'local'})
+      : _storageKey = 'salvia_quick_expenses_v2_$cuenta',
+        super(const <QuickExpense>[]) {
     _cargar();
   }
 
-  static const String _storageKey = 'salvia_quick_expenses_v2';
+  final String _storageKey;
   static const int maxItems = 8;
 
   Future<void> _cargar() async {

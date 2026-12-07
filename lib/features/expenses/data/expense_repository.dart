@@ -14,6 +14,7 @@ abstract class ExpenseRepository {
     required ExpenseCategory category,
     required String detail,
     required DateTime date,
+    String? subscriptionId,
   });
 
   Future<Expense> actualizar({
@@ -28,7 +29,10 @@ abstract class ExpenseRepository {
 
 
 class LocalExpenseRepository implements ExpenseRepository {
-  static const String _storageKey = 'salvia_expenses_v1';
+  LocalExpenseRepository({String cuenta = 'local'})
+      : _storageKey = 'salvia_expenses_v1_$cuenta';
+
+  final String _storageKey;
 
   Future<List<Expense>> _leer() async {
     final prefs = await SharedPreferences.getInstance();
@@ -65,6 +69,7 @@ class LocalExpenseRepository implements ExpenseRepository {
     required ExpenseCategory category,
     required String detail,
     required DateTime date,
+    String? subscriptionId,
   }) async {
     final items = await _leer();
     
@@ -75,6 +80,7 @@ class LocalExpenseRepository implements ExpenseRepository {
       category: category,
       detail: detail,
       date: date,
+      subscriptionId: subscriptionId,
     );
     items.add(nuevo);
     await _escribir(items);
@@ -97,6 +103,7 @@ class LocalExpenseRepository implements ExpenseRepository {
       category: category,
       detail: detail,
       date: items[index].date,
+      subscriptionId: items[index].subscriptionId,
     );
     items[index] = actualizado;
     await _escribir(items);
@@ -124,6 +131,7 @@ class InMemoryExpenseRepository implements ExpenseRepository {
     required ExpenseCategory category,
     required String detail,
     required DateTime date,
+    String? subscriptionId,
   }) async {
     final nextId = _items.fold<int>(0, (m, e) => e.id > m ? e.id : m) + 1;
     final nuevo = Expense(
@@ -132,6 +140,7 @@ class InMemoryExpenseRepository implements ExpenseRepository {
       category: category,
       detail: detail,
       date: date,
+      subscriptionId: subscriptionId,
     );
     _items.add(nuevo);
     return nuevo;
@@ -152,6 +161,7 @@ class InMemoryExpenseRepository implements ExpenseRepository {
       category: category,
       detail: detail,
       date: _items[index].date,
+      subscriptionId: _items[index].subscriptionId,
     );
     _items[index] = actualizado;
     return actualizado;
